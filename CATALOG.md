@@ -191,7 +191,7 @@ Artists that appear in several lists are only fetched once.
 
 ### Alternative: add a catalog to an installed app without rebuilding
 
-The installed program is not packed, so you can also copy `catalog.json` and `artists.json` into `%LOCALAPPDATA%\Sirtify\resources\app\catalog\` while Sirtify is closed. **Caution:** installing an update replaces the program folder, so you'd have to copy the files again after every update. Rebuilding (steps 3–4) is the cleaner way.
+The installed program is not packed, so you can also copy `catalog.json` and `artists.json` into `%LOCALAPPDATA%\Programs\sirtify\resources\app\catalog\` while Sirtify is closed. **Caution:** installing an update replaces the program folder, so you'd have to copy the files again after every update. Rebuilding (steps 3–4) is the cleaner way.
 
 ---
 
