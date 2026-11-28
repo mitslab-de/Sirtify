@@ -68,11 +68,23 @@
 
 1. Download **`Sirtify-<version>.exe`** from the [latest release](../../releases/latest).
 2. Double-click it. Sirtify installs itself in a few seconds – no questions, no admin rights – and opens.
-   - Windows may show *"Windows protected your PC"*, because the setup isn't digitally signed. Click **More info → Run anyway**.
 3. Done. Sirtify is in the Start menu and on the desktop.
 
 - **Update:** run the newer `Sirtify-<version>.exe`. Your library stays.
 - **Uninstall:** Windows Settings → *Apps* → *Sirtify* → *Uninstall*. Your library stays; to remove it too, delete the folder `%LOCALAPPDATA%\SirtifyData`.
+
+### "Windows protected your PC"?
+
+When you start the setup, Windows may show a blue window saying *"Microsoft Defender SmartScreen prevented an unrecognized app from starting"* – with only a **Don't run** button.
+
+1. Click the small link **More info** below the text.
+2. A second button appears: click **Run anyway**.
+
+On a German Windows the same steps are called *Weitere Informationen* → *Trotzdem ausführen*. Your browser may also say the file "isn't commonly downloaded" – choose **Keep**.
+
+**Why does this happen?** SmartScreen warns about every program that has no paid digital signature and hasn't been downloaded by many people yet. It doesn't mean anything was found in the file. You only see it once, when you run the setup – Sirtify itself starts without a warning afterwards.
+
+**Want to check the file first?** The setup is built from exactly the code in this repository. Each release lists the file's SHA-256 checksum, and you can upload the file to [VirusTotal](https://www.virustotal.com) to scan it with dozens of virus scanners.
 
 ### Getting started
 
