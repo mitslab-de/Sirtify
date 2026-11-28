@@ -1,0 +1,39 @@
+# Your own data never belongs in the repository (library, listening history, own music, backups)
+data/
+media/
+desktop-profile/
+db.json
+*.jsonl
+window.json
+art-cache.json
+catalog-extra.json
+*.log
+.env
+.env.*
+*backup*.json
+# Own audio files
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.wav
+*.ogg
+*.oga
+*.opus
+*.weba
+
+# Song catalog and artist list: for personal use only, never publish (see CATALOG.md)
+catalog/catalog.json
+catalog/artists.json
+
+# Built / downloaded files
+dist/
+node_modules/
+*.zip
+tools/.cache/
+
+# Operating system / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

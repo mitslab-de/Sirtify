@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sirtify</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark light">
+  <!-- Important: the YouTube player requires a referrer, otherwise error 153 -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div id="boot-cover" aria-hidden="true"></div>
+  <script>setTimeout(function () { var c = document.getElementById('boot-cover'); if (c) c.remove(); }, 10000); /* Sicherheitsnetz */</script>
+  <div id="wall" aria-hidden="true"></div>
+
+  <div id="app">
+    <header id="deskbar">
+      <div class="db-left">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="3" height="10" rx="1.5"/><rect x="8" y="5" width="3" height="15" rx="1.5"/><rect x="13" y="8" width="3" height="12" rx="1.5"/><rect x="18" y="13" width="3" height="7" rx="1.5"/></svg>
+        <button class="icon-btn round" data-act="back" aria-label="Back" id="btn-back2" data-i18n-label="Back"></button>
+        <button class="icon-btn round" data-act="forward" aria-label="Forward" id="btn-fwd2" data-i18n-label="Forward"></button>
+      </div>
+      <div class="db-center">
+        <a class="homebtn" href="#/" id="homebtn" aria-label="Home" title="Home" data-i18n-label="Home" data-i18n-title="Home"></a>
+        <div class="tsw"><label class="topsearch"><svg class="ts-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg><input id="topq" type="search" placeholder="What do you want to play?" autocomplete="off" enterkeyhint="search" aria-label="Search" data-i18n-label="Search" data-i18n-ph="What do you want to play?"><button type="button" class="ts-clear" id="ts-clear" hidden aria-label="Clear" data-i18n-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5z"/></svg></button><span class="ts-sep"></span><a class="ts-browse" href="#/browse" id="tsbrowse" title="Browse" aria-label="Browse" data-i18n-label="Browse" data-i18n-title="Browse"></a></label><div id="sug" class="sug" hidden></div></div>
+      </div>
+      <div class="db-right"><button class="avatar-btn" data-act="avatar-menu" id="avatar-btn2" aria-label="Account" data-i18n-label="Account"></button></div>
+    </header>
+
+    <aside id="side">
+      <section class="lib">
+        <div class="libhead">
+          <button class="lh-title" data-act="lib-collapse" id="lh-title" title="Collapse/expand library" data-i18n-title="Collapse/expand library"></button>
+          <div class="lh-right"><button class="btn create" data-act="create-menu" id="lh-create"></button><button class="icon-btn" data-act="lib-expand" id="lh-expand" aria-label="Widen library" title="Widen library" data-i18n-label="Widen library" data-i18n-title="Widen library"></button></div>
+        </div>
+        <div class="libchips" id="libchips"></div>
+        <div class="libtools">
+          <button class="icon-btn" data-act="lib-search" id="lib-search-btn" aria-label="Search in library" data-i18n-label="Search in library"></button>
+          <input id="lib-filter" type="search" placeholder="Search in library" autocomplete="off" hidden data-i18n-ph="Search in library">
+          <button class="libsort" data-act="lib-sort" id="lib-sort-btn"></button>
+        </div>
+        <div id="sidelist" class="sidelist"></div>
+      </section>
+    </aside>
+
+    <div id="side-resizer" class="resizer" title="Change width (drag)" data-i18n-title="Change width (drag)"></div>
+
+    <main id="main">
+      <div id="view" tabindex="-1"></div>
+    </main>
+
+    <aside id="right" aria-label="Now playing" data-i18n-label="Now playing"></aside>
+
+    <footer id="player" hidden>
+      <div class="pl-left" id="pl-left"></div>
+      <div class="pl-center">
+        <div class="ctrls" id="ctrls"></div>
+        <div class="seekrow">
+          <span class="tm" id="tm-cur">0:00</span>
+          <div class="sbar" id="seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-i18n-label="Position"><span class="sb-track"><i class="sb-fill"></i></span><b class="sb-thumb"></b></div>
+          <span class="tm" id="tm-dur">0:00</span>
+        </div>
+      </div>
+      <div class="pl-right" id="pl-right"></div>
+    </footer>
+
+  </div>
+
+  <div id="offline-banner" role="status" data-i18n>Offline – you're seeing your saved library. Imports and uploads work again once the server is reachable.</div>
+  <div id="np" class="np" hidden></div>
+  <div id="sheet-root"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- YouTube videos play in the official player. It stays rendered (required for autoplay),
+       but is moved out of view by default. "Video zeigen" (show video) brings it in. -->
+  <div id="yt-wrap">
+    <button class="yt-close" data-act="toggle-video" aria-label="Close video" data-i18n-label="Close video">×</button>
+    <div id="yt-host"></div>
+  </div>
+
+  <noscript>Sirtify needs JavaScript.</noscript>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "sirtify",
+  "version": "4.0.8",
+  "description": "Sirtify - a private music player for Windows",
+  "private": true,
+  "license": "MIT",
+  "main": "desktop/main.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node tools/build-desktop.js --public --setup"
+  }
+}
