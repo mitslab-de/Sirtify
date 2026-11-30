@@ -116,6 +116,19 @@ async function main() {
 async function buildPackages(appDir, stage) {
   const output = path.join(WORK, 'package-out');
   fs.rmSync(output, { recursive: true, force: true });
+  if (TARGET === 'mac') {
+    const dmgRoot = path.join(WORK, 'dmg-root');
+    const destination = path.join(OUT, `Sirtify-${pkg.version}-macos-arm64.dmg`);
+    fs.rmSync(dmgRoot, { recursive: true, force: true });
+    fs.mkdirSync(dmgRoot, { recursive: true });
+    fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true });
+    fs.symlinkSync('/Applications', path.join(dmgRoot, 'Applications'));
+    verifyMacBundle(path.join(dmgRoot, 'Sirtify.app'));
+    fs.rmSync(destination, { force: true });
+    run('hdiutil', ['create', '-volname', 'Sirtify', '-srcfolder', dmgRoot, '-ov', '-format', 'UDZO', destination]);
+    console.log('Package: ' + destination + ' (' + Math.round(fs.statSync(destination).size / 1048576) + ' MB)');
+    return;
+  }
   const { build, Platform, Arch } = require(path.join(WORK, 'node_modules', 'electron-builder'));
   let targets;
   const config = {
@@ -139,13 +152,8 @@ async function buildPackages(appDir, stage) {
       target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
       artifactName: 'Sirtify-${version}-linux-x64.${ext}',
     };
-  } else {
-    targets = Platform.MAC.createTarget(['dmg'], Arch.arm64);
-    config.mac = { icon: icon(), identity: null, target: [{ target: 'dmg', arch: ['arm64'] }], artifactName: 'Sirtify-${version}-macos-arm64.${ext}' };
-    config.dmg = { sign: false };
   }
-  const prepackaged = TARGET === 'mac' ? path.join(appDir, 'Sirtify.app') : appDir;
-  const files = await build({ projectDir: stage, prepackaged, targets, publish: 'never', config });
+  const files = await build({ projectDir: stage, prepackaged: appDir, targets, publish: 'never', config });
   const artifacts = files.filter((file) => /\.(exe|AppImage|deb|dmg)$/i.test(file));
   if (!artifacts.length) throw new Error('No distributable package was created');
   for (const file of artifacts) {
