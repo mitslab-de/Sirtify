@@ -64,19 +64,76 @@
 
 ## Installation
 
-For a private, always-on Ubuntu instance accessed through Tailscale, see **[Ubuntu Server deployment](server/README.md)**. The normal desktop build remains localhost-only.
+Choose the edition that matches how you want to use Sirtify:
+
+| Edition | Runs where? | Access |
+|---|---|---|
+| **Linux Local** | On your Linux desktop, only while Sirtify is open | This device only |
+| **macOS Local** | On your Mac, only while Sirtify is open | This device only |
+| **Ubuntu Server** | Continuously on an Ubuntu server | Your approved devices through Tailscale |
+| Windows | On your Windows desktop, only while Sirtify is open | This device only |
+
+### Linux Local
+
+Download either the AppImage or DEB from the [latest release](../../releases/latest). The word `local` in the filename makes clear that this edition is not a network server.
+
+Run the AppImage:
+
+```bash
+cd ~/Downloads
+chmod +x Sirtify-*-local-linux-x64.AppImage
+./Sirtify-*-local-linux-x64.AppImage
+```
+
+Or install the DEB on Ubuntu, Debian or Mint:
+
+```bash
+cd ~/Downloads
+sudo apt install ./Sirtify-*-local-linux-x64.deb
+```
+
+The Local edition listens exclusively on `127.0.0.1` and cannot be opened from another device.
+
+### Ubuntu Server
+
+Use this edition when you want one always-on library that you can reach privately from your own computers and phones. It stays bound to localhost and is published as HTTPS only inside your tailnet. Install Git, Node.js 18 or newer, and [Tailscale](https://tailscale.com/download/linux) first, then run:
+
+```bash
+git clone --branch codex/ubuntu-server https://github.com/mitslab-de/Sirtify.git
+cd Sirtify
+sudo ./server/install.sh
+sudoedit /etc/sirtify/sirtify.env
+```
+
+In the opened configuration, replace both example values:
+
+```ini
+SIRTIFY_PUBLIC_HOST=sirtify-server.YOUR-TAILNET.ts.net
+SIRTIFY_ALLOWED_USERS=your-tailscale-login@example.com
+```
+
+Then finish the installation and enable the private HTTPS address:
+
+```bash
+sudo ./server/install.sh
+sudo tailscale serve --bg http://127.0.0.1:8787
+tailscale serve status
+```
+
+Open the `https://...ts.net` address printed by the final command. Never forward port 8787, expose it through DynDNS, or enable Tailscale Funnel. The complete security, access-policy, backup, update and troubleshooting guide is in **[Ubuntu Server deployment](server/README.md)**.
+
+### macOS Local and Windows
 
 Download the package for your system from the [latest release](../../releases/latest):
 
 | System | Package | Installation |
 |---|---|---|
 | Windows 10/11 x64 | `Sirtify-<version>-windows-x64.exe` | Run the installer. It installs per user and creates Start-menu and desktop shortcuts. |
-| Linux x64 (local) | `Sirtify-<version>-local-linux-x64.AppImage` | Make it executable and run it, or install the `.deb` package on Debian, Ubuntu or Mint. |
 | macOS Apple Silicon (local) | `Sirtify-<version>-local-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
 
 Installing a newer package keeps the library. Uninstalling the program also leaves the separate data folder untouched.
 
-Packages marked **local** run only on the device on which they are opened; their server listens exclusively on localhost. The separately documented Ubuntu Server deployment is the always-on variant for private access through Tailscale.
+Packages marked **local** run only on the device on which they are opened; their server listens exclusively on localhost. They are intentionally separate from the always-on Ubuntu Server edition.
 
 ### "Windows protected your PC"?
 
