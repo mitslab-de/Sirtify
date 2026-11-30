@@ -71,10 +71,12 @@ Download the package for your system from the [latest release](../../releases/la
 | System | Package | Installation |
 |---|---|---|
 | Windows 10/11 x64 | `Sirtify-<version>-windows-x64.exe` | Run the installer. It installs per user and creates Start-menu and desktop shortcuts. |
-| Linux x64 | `Sirtify-<version>-linux-x64.AppImage` | Make it executable and run it, or install the `.deb` package on Debian, Ubuntu or Mint. |
-| macOS Apple Silicon | `Sirtify-<version>-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
+| Linux x64 (local) | `Sirtify-<version>-local-linux-x64.AppImage` | Make it executable and run it, or install the `.deb` package on Debian, Ubuntu or Mint. |
+| macOS Apple Silicon (local) | `Sirtify-<version>-local-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
 
 Installing a newer package keeps the library. Uninstalling the program also leaves the separate data folder untouched.
+
+Packages marked **local** run only on the device on which they are opened; their server listens exclusively on localhost. The separately documented Ubuntu Server deployment is the always-on variant for private access through Tailscale.
 
 ### "Windows protected your PC"?
 

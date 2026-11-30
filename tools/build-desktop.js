@@ -137,11 +137,11 @@ async function buildPackages(appDir, stage) {
       icon: path.join(stage, 'assets', 'icons', 'sirtify.png'), category: 'AudioVideo;Audio;Player',
       maintainer: 'Sirtify contributors', synopsis: 'Private music player',
       target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
-      artifactName: 'Sirtify-${version}-linux-x64.${ext}',
+      artifactName: 'Sirtify-${version}-local-linux-x64.${ext}',
     };
   } else {
     targets = Platform.MAC.createTarget(['dmg'], Arch.arm64);
-    config.mac = { icon: icon(), identity: null, target: [{ target: 'dmg', arch: ['arm64'] }], artifactName: 'Sirtify-${version}-macos-arm64.${ext}' };
+    config.mac = { icon: icon(), identity: null, target: [{ target: 'dmg', arch: ['arm64'] }], artifactName: 'Sirtify-${version}-local-macos-arm64.${ext}' };
     config.dmg = { sign: false };
   }
   const prepackaged = TARGET === 'mac' ? path.join(appDir, 'Sirtify.app') : appDir;
