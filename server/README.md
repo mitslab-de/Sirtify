@@ -14,13 +14,16 @@ Processes already running as root on the Ubuntu server remain trusted. Keep the 
 
 ## 1. Prepare Ubuntu and Tailscale
 
-Install current security updates, Node.js 18 or newer, Git, and Tailscale. Join the machine to the intended tailnet. A dedicated non-user device tag is recommended:
+Install current security updates, Node.js 18 or newer, Git, and Tailscale. Before authenticating the server, open **Access controls** in the Tailscale admin console and merge the contents of `tailscale-policy.example.hujson` into your existing policy. Replace every `you@example.com` with your exact Tailscale login. Do not overwrite unrelated existing policy sections.
+
+The `tagOwners` entry must be saved before the server can request `tag:sirtify`. Then authenticate the Ubuntu server as the tagged, non-user device:
 
 ```bash
-sudo tailscale up --advertise-tags=tag:sirtify
+sudo tailscale login --advertise-tags=tag:sirtify
+tailscale status
 ```
 
-Adapt `tailscale-policy.example.hujson` in the Tailscale admin console. Replace `you@example.com` with the exact login shown by Tailscale. Preserve any unrelated policy rules already in your tailnet.
+Open the login URL printed by the first command. If Tailscale reports that the tag is invalid or not permitted, the policy was not saved yet, the login does not match its `tagOwners` entry, or your account lacks permission to assign the tag. Do not bypass this by exposing the application publicly.
 
 If UFW is enabled, there is no need to allow port 8787. SSH should preferably be allowed only through Tailscale; verify a second SSH session before changing existing firewall access.
 

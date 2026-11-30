@@ -96,7 +96,7 @@ The Local edition listens exclusively on `127.0.0.1` and cannot be opened from a
 
 ### Ubuntu Server
 
-Use this edition when you want one always-on library that you can reach privately from your own computers and phones. It stays bound to localhost and is published as HTTPS only inside your tailnet. Install Git, Node.js 18 or newer, and [Tailscale](https://tailscale.com/download/linux) first, then run:
+Use this edition when you want one always-on library that you can reach privately from your own computers and phones. It stays bound to localhost and is published as HTTPS only inside your tailnet. Install Git, Node.js 18 or newer, and [Tailscale](https://tailscale.com/download/linux) first. Before assigning `tag:sirtify`, define its owner and access grant as described in the **[Ubuntu Server deployment](server/README.md#1-prepare-ubuntu-and-tailscale)**. Then run:
 
 ```bash
 git clone --branch codex/ubuntu-server https://github.com/mitslab-de/Sirtify.git
