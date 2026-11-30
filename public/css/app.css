@@ -898,6 +898,7 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
   }
   #side, #side-resizer, #right { display: none !important; }
   #main { border-radius: 0; }
+  #main::before { display: none; }
   #view { padding: 8px 14px 24px; }
   body.has-player #view { padding-bottom: 24px; }
 
@@ -906,7 +907,9 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
     gap: 8px;
     padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
   }
-  .db-left { padding: 0; gap: 4px; }
+  .db-left { grid-column: 1; padding: 0; gap: 4px; }
+  .db-center { grid-column: 2; }
+  .db-right { grid-column: 3; }
   .db-left .logo, #btn-fwd2 { display: none; }
   #deskbar #btn-back2 {
     width: 44px;
@@ -918,7 +921,8 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
   #deskbar .avatar-btn { width: 42px; height: 42px; touch-action: manipulation; }
   .db-left, .db-center, .db-right { position: relative; min-width: 0; }
   .db-center { justify-content: stretch; gap: 6px; }
-  .db-center .homebtn { width: 42px; height: 42px; }
+  .db-center .homebtn { display: none; }
+  body.route-home .db-left { display: none; }
   .db-center .tsw { min-width: 0; }
   .topsearch input { height: 42px; padding-left: 42px; padding-right: 44px; }
   .topsearch .ts-ico { left: 13px; width: 21px; height: 21px; }
@@ -927,6 +931,8 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
   .db-right { padding: 0; }
 
   .grid, .grid.row1 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-left: 0; margin-right: 0; }
+  .grid.row1 { grid-auto-rows: auto; grid-template-rows: auto; overflow: visible; }
+  .grid.row1 > :nth-child(n + 3) { display: none; }
   .card { padding: 10px; }
   .card .cov { margin-bottom: 10px; }
   .card .fab { right: 16px; bottom: 70px; }
@@ -970,7 +976,7 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
 }
 
 @media (max-width: 390px) {
-  .db-right, .db-center .homebtn { display: none; }
+  .db-right { display: none; }
   #deskbar { grid-template-columns: auto minmax(0, 1fr); }
   .hero { align-items: flex-start; flex-direction: column; }
   .hero .cov { width: 136px; height: 136px; }

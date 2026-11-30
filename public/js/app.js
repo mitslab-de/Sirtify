@@ -70,6 +70,7 @@ function pageIn(view) {
 
 function render(kind = 'route') {
   const r = parseHash();
+  document.body.classList.toggle('route-home', !r.name || r.name === 'home');
   const tq = $('#topq');
   if (tq && kind === 'route') tq.value = r.name === 'search' ? (r.query.q || '') : '';
   const view = $('#view');
