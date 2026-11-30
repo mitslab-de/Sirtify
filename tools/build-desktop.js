@@ -58,6 +58,19 @@ function icon() {
 function verifyMacBundle(appPath) {
   const framework = path.join(appPath, MAC_FRAMEWORK);
   if (!fs.existsSync(framework)) throw new Error(`Incomplete macOS app bundle: missing ${framework}`);
+  const pending = [appPath];
+  while (pending.length) {
+    const current = pending.pop();
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const entryPath = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) {
+        const target = fs.readlinkSync(entryPath);
+        if (path.isAbsolute(target)) throw new Error(`Invalid absolute symlink in macOS app bundle: ${entryPath} -> ${target}`);
+      } else if (entry.isDirectory()) {
+        pending.push(entryPath);
+      }
+    }
+  }
   console.log('Verified macOS framework: ' + framework);
 }
 
@@ -107,7 +120,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const appDir = path.join(OUT, target.folder);
   fs.rmSync(appDir, { recursive: true, force: true });
-  fs.cpSync(built, appDir, { recursive: true });
+  fs.cpSync(built, appDir, { recursive: true, verbatimSymlinks: TARGET === 'mac' });
   console.log('Application: ' + appDir);
   if (TARGET === 'mac') verifyMacBundle(path.join(appDir, 'Sirtify.app'));
   if (process.argv.includes('--setup')) await buildPackages(appDir, stage);
@@ -116,6 +129,22 @@ async function main() {
 async function buildPackages(appDir, stage) {
   const output = path.join(WORK, 'package-out');
   fs.rmSync(output, { recursive: true, force: true });
+  if (TARGET === 'mac') {
+    const dmgRoot = path.join(WORK, 'dmg-root');
+    const destination = path.join(OUT, `Sirtify-${pkg.version}-local-macos-arm64.dmg`);
+    fs.rmSync(dmgRoot, { recursive: true, force: true });
+    fs.mkdirSync(dmgRoot, { recursive: true });
+    fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true, verbatimSymlinks: true });
+    fs.symlinkSync('/Applications', path.join(dmgRoot, 'Applications'));
+    const dmgApp = path.join(dmgRoot, 'Sirtify.app');
+    verifyMacBundle(dmgApp);
+    run('codesign', ['--force', '--deep', '--sign', '-', dmgApp]);
+    run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', dmgApp]);
+    fs.rmSync(destination, { force: true });
+    run('hdiutil', ['create', '-volname', 'Sirtify', '-srcfolder', dmgRoot, '-ov', '-format', 'UDZO', destination]);
+    console.log('Package: ' + destination + ' (' + Math.round(fs.statSync(destination).size / 1048576) + ' MB)');
+    return;
+  }
   const { build, Platform, Arch } = require(path.join(WORK, 'node_modules', 'electron-builder'));
   let targets;
   const config = {
@@ -139,13 +168,8 @@ async function buildPackages(appDir, stage) {
       target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
       artifactName: 'Sirtify-${version}-local-linux-x64.${ext}',
     };
-  } else {
-    targets = Platform.MAC.createTarget(['dmg'], Arch.arm64);
-    config.mac = { icon: icon(), identity: null, target: [{ target: 'dmg', arch: ['arm64'] }], artifactName: 'Sirtify-${version}-local-macos-arm64.${ext}' };
-    config.dmg = { sign: false };
   }
-  const prepackaged = TARGET === 'mac' ? path.join(appDir, 'Sirtify.app') : appDir;
-  const files = await build({ projectDir: stage, prepackaged, targets, publish: 'never', config });
+  const files = await build({ projectDir: stage, prepackaged: appDir, targets, publish: 'never', config });
   const artifacts = files.filter((file) => /\.(exe|AppImage|deb|dmg)$/i.test(file));
   if (!artifacts.length) throw new Error('No distributable package was created');
   for (const file of artifacts) {
