@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Draws the Sirtify logo (4 green bars on black – exactly like in the app) and writes all icons:
-//   public/icons/favicon-32.png and assets/icons/ for the desktop packages.
+//   public/icons/ for browsers/PWAs and assets/icons/ for the desktop packages.
 // No dependencies (its own PNG writer). Usage: node tools/make-icons.js
 
 const fs = require('fs');
@@ -94,6 +94,11 @@ const desktopOut = path.join(ROOT, 'assets', 'icons');
 fs.mkdirSync(desktopOut, { recursive: true });
 const write = (f, b) => { fs.writeFileSync(f, b); console.log(path.relative(ROOT, f), b.length, 'Bytes'); };
 write(path.join(out, 'favicon-32.png'), png(32, render(32, { round: 0.2, fill: 0.62 })));
+write(path.join(out, 'apple-touch-icon.png'), png(180, render(180, { round: 0, fill: 0.56 })));
+write(path.join(out, 'icon-192.png'), png(192, render(192)));
+write(path.join(out, 'icon-512.png'), png(512, render(512)));
+write(path.join(out, 'icon-maskable-192.png'), png(192, render(192, { round: 0, fill: 0.48 })));
+write(path.join(out, 'icon-maskable-512.png'), png(512, render(512, { round: 0, fill: 0.48 })));
 write(path.join(desktopOut, 'sirtify.png'), png(512, render(512)));
 write(path.join(desktopOut, 'sirtify.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
 const iconset = path.join(desktopOut, 'sirtify.iconset');

@@ -879,3 +879,97 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
 .btn { transition: transform .12s ease, background-color .22s cubic-bezier(.2, .7, .2, 1), border-color .22s ease, color .22s ease, filter .22s ease; }
 .btn:active, .chip:active, .sideitem:active, .row:active { transform: scale(.985); }
 .row .like, .row .more { transition: opacity .2s ease, color .2s ease; }
+
+/* ============ Smartphone / touch layout ============
+   Responsive capabilities are more reliable than user-agent detection and also
+   cover tablets, narrow windows and phones requesting the desktop site. */
+@media (max-width: 720px) {
+  :root { --player-h: 76px; }
+  #app {
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr) var(--player-h);
+    grid-template-areas: "top" "main" "player";
+  }
+  body.has-right #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "main" "player";
+  }
+  #side, #side-resizer, #right { display: none !important; }
+  #main { border-radius: 0; }
+  #view { padding: 8px 14px 24px; }
+  body.has-player #view { padding-bottom: 24px; }
+
+  #deskbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+  }
+  .db-left { padding: 0; gap: 4px; }
+  .db-left .logo, #btn-fwd2 { display: none; }
+  .db-center { justify-content: stretch; gap: 6px; }
+  .db-center .homebtn { width: 42px; height: 42px; }
+  .db-center .tsw { min-width: 0; }
+  .topsearch input { height: 42px; padding-left: 42px; padding-right: 44px; }
+  .topsearch .ts-ico { left: 13px; width: 21px; height: 21px; }
+  .topsearch .ts-sep, .topsearch .ts-browse { display: none; }
+  .ts-clear { right: 4px; }
+  .db-right { padding: 0; }
+
+  .grid, .grid.row1 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-left: 0; margin-right: 0; }
+  .card { padding: 10px; }
+  .card .cov { margin-bottom: 10px; }
+  .card .fab { right: 16px; bottom: 70px; }
+  .quick { grid-template-columns: minmax(0, 1fr); }
+  .shelf { margin-top: 18px; }
+  .shelf h2, .sec-title { font-size: 20px; }
+
+  .hero { align-items: center; gap: 14px; padding: 14px 0 18px; }
+  .hero .cov { width: 112px; height: 112px; }
+  .hero h1 { font-size: clamp(26px, 9vw, 40px); margin: 4px 0 8px; }
+  .hero .desc { display: none; }
+  .artist-page { margin: 0 -14px; }
+  .art-hero { height: 250px; padding: 0 14px 18px; }
+  .art-hero h1 { font-size: clamp(36px, 13vw, 64px); }
+  .artist-page .actions, .artist-page #art-body { padding-left: 14px; padding-right: 14px; }
+
+  .thead, .row { grid-template-columns: 32px minmax(0, 1fr) 36px; gap: 8px; padding: 0 4px; }
+  .thead .ar, .thead .al, .thead .da, .thead .like, .thead .du,
+  .row .ar, .row .al, .row .da, .row .like, .row .du { display: none; }
+  .row .more { opacity: 1; }
+  .row .ti { gap: 10px; }
+  .row .nm { font-size: 14px; }
+
+  #player {
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .pl-left { gap: 9px; }
+  .pl-left .cov { width: 48px; height: 48px; }
+  .pl-left .txt { max-width: 42vw; }
+  .pl-center { width: auto; }
+  .pl-center .seekrow, .pl-right { display: none; }
+  .ctrls { gap: 8px; }
+  .ctrls .icon-btn:not(.play) { display: none; }
+  .ctrls .play { width: 44px; height: 44px; }
+
+  .topgrid, .wr-arts, .wr-cols { grid-template-columns: minmax(0, 1fr); }
+  .bk-row { align-items: flex-start; flex-direction: column; }
+  .modal { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+}
+
+@media (max-width: 390px) {
+  #btn-back2, .db-right { display: none; }
+  #deskbar { grid-template-columns: minmax(0, 1fr); }
+  .db-left { display: none; }
+  .hero { align-items: flex-start; flex-direction: column; }
+  .hero .cov { width: 136px; height: 136px; }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .card .fab { opacity: 1; transform: none; }
+  .row .more, .row .like { opacity: 1; }
+  button, .icon-btn, .chip { min-height: 40px; }
+}

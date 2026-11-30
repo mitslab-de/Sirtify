@@ -108,6 +108,8 @@ tailscale serve status
 
 The installer reads the hostname and your login from the existing Tailscale connection automatically. Open the `https://...ts.net` address printed by the final command. Never forward port 8787, expose it through DynDNS, or enable Tailscale Funnel. The complete security, manual-configuration fallback, backup, update and troubleshooting guide is in **[Ubuntu Server deployment](server/README.md)**.
 
+On a phone, Sirtify automatically switches to a compact touch layout. Use **Add to Home Screen** in Safari or Chrome to launch it like an app with the Sirtify logo. The phone must be connected to the same Tailscale network.
+
 ### macOS Local and Windows
 
 Download the package for your system from the [latest release](../../releases/latest):
