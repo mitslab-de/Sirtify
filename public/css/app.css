@@ -906,6 +906,9 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    isolation: isolate;
   }
   .db-left { grid-column: 1; padding: 0; gap: 4px; }
   .db-center { grid-column: 2; }
@@ -924,7 +927,7 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
   .db-center .homebtn { display: none; }
   body.route-home .db-left { display: none; }
   .db-center .tsw { min-width: 0; }
-  .topsearch input { height: 42px; padding-left: 42px; padding-right: 44px; }
+  .topsearch input { height: 42px; padding-left: 42px; padding-right: 44px; background: var(--panel2); }
   .topsearch .ts-ico { left: 13px; width: 21px; height: 21px; }
   .topsearch .ts-sep, .topsearch .ts-browse { display: none; }
   .ts-clear { right: 4px; }
