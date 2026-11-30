@@ -59,6 +59,7 @@ jobs:
           test -x "$app/Contents/MacOS/Sirtify"
           test -f "$framework"
           test "$(readlink "$framework")" = "Versions/Current/Electron Framework"
+          codesign --verify --deep --strict --verbose=2 "$app"
           otool -L "$app/Contents/MacOS/Sirtify"
           "$app/Contents/MacOS/Sirtify" --version > /tmp/sirtify-launch.log 2>&1 &
           app_pid=$!

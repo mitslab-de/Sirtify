@@ -136,7 +136,10 @@ async function buildPackages(appDir, stage) {
     fs.mkdirSync(dmgRoot, { recursive: true });
     fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true, verbatimSymlinks: true });
     fs.symlinkSync('/Applications', path.join(dmgRoot, 'Applications'));
-    verifyMacBundle(path.join(dmgRoot, 'Sirtify.app'));
+    const dmgApp = path.join(dmgRoot, 'Sirtify.app');
+    verifyMacBundle(dmgApp);
+    run('codesign', ['--force', '--deep', '--sign', '-', dmgApp]);
+    run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', dmgApp]);
     fs.rmSync(destination, { force: true });
     run('hdiutil', ['create', '-volname', 'Sirtify', '-srcfolder', dmgRoot, '-ov', '-format', 'UDZO', destination]);
     console.log('Package: ' + destination + ' (' + Math.round(fs.statSync(destination).size / 1048576) + ' MB)');
