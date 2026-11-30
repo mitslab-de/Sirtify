@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  package-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Package Ubuntu Server edition
+        shell: bash
+        run: ./tools/package-server.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sirtify-linux-server
+          path: dist/*-linux-server.tar.gz
+          if-no-files-found: error
+
   build:
     strategy:
       fail-fast: false
@@ -84,7 +100,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, package-server]
     runs-on: ubuntu-latest
     permissions:
       contents: write

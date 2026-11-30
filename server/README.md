@@ -39,11 +39,13 @@ If UFW is enabled, do not add a Sirtify rule because the server opens no TCP por
 
 ## 2. Install Sirtify
 
-For the stable v4.2.0 release:
+Download the clearly labelled **Linux Server** package for the stable v4.2.0 release:
 
 ```bash
-git clone --branch v4.2.0 https://github.com/mitslab-de/Sirtify.git
-cd Sirtify
+cd /tmp
+curl -fLO https://github.com/mitslab-de/Sirtify/releases/download/v4.2.0/Sirtify-4.2.0-linux-server.tar.gz
+tar -xzf Sirtify-4.2.0-linux-server.tar.gz
+cd Sirtify-4.2.0-linux-server
 sudo ./server/install.sh
 ```
 
