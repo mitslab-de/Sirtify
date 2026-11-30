@@ -58,6 +58,19 @@ function icon() {
 function verifyMacBundle(appPath) {
   const framework = path.join(appPath, MAC_FRAMEWORK);
   if (!fs.existsSync(framework)) throw new Error(`Incomplete macOS app bundle: missing ${framework}`);
+  const pending = [appPath];
+  while (pending.length) {
+    const current = pending.pop();
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const entryPath = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) {
+        const target = fs.readlinkSync(entryPath);
+        if (path.isAbsolute(target)) throw new Error(`Invalid absolute symlink in macOS app bundle: ${entryPath} -> ${target}`);
+      } else if (entry.isDirectory()) {
+        pending.push(entryPath);
+      }
+    }
+  }
   console.log('Verified macOS framework: ' + framework);
 }
 
@@ -107,7 +120,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const appDir = path.join(OUT, target.folder);
   fs.rmSync(appDir, { recursive: true, force: true });
-  fs.cpSync(built, appDir, { recursive: true });
+  fs.cpSync(built, appDir, { recursive: true, verbatimSymlinks: TARGET === 'mac' });
   console.log('Application: ' + appDir);
   if (TARGET === 'mac') verifyMacBundle(path.join(appDir, 'Sirtify.app'));
   if (process.argv.includes('--setup')) await buildPackages(appDir, stage);
@@ -121,7 +134,7 @@ async function buildPackages(appDir, stage) {
     const destination = path.join(OUT, `Sirtify-${pkg.version}-macos-arm64.dmg`);
     fs.rmSync(dmgRoot, { recursive: true, force: true });
     fs.mkdirSync(dmgRoot, { recursive: true });
-    fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true });
+    fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true, verbatimSymlinks: true });
     fs.symlinkSync('/Applications', path.join(dmgRoot, 'Applications'));
     verifyMacBundle(path.join(dmgRoot, 'Sirtify.app'));
     fs.rmSync(destination, { force: true });
