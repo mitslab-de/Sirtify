@@ -1,7 +1,7 @@
 {
   "name": "sirtify",
   "version": "4.0.8",
-  "description": "Sirtify - a private music player for Windows",
+  "description": "Sirtify - a private cross-platform music player",
   "private": true,
   "license": "MIT",
   "main": "desktop/main.js",
@@ -9,6 +9,9 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "node tools/build-desktop.js --public --setup"
+    "build": "node tools/build-desktop.js --public --setup",
+    "build:windows": "node tools/build-desktop.js --platform win --public --setup",
+    "build:linux": "node tools/build-desktop.js --platform linux --public --setup",
+    "build:macos": "node tools/build-desktop.js --platform mac --public --setup"
   }
 }

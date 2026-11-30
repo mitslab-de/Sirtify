@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Draws the Sirtify logo (4 green bars on black – exactly like in the app) and writes all icons:
-//   public/icons/favicon-32.png (window) and windows/sirtify.ico (program, shortcut, taskbar).
+//   public/icons/favicon-32.png and assets/icons/ for the desktop packages.
 // No dependencies (its own PNG writer). Usage: node tools/make-icons.js
 
 const fs = require('fs');
@@ -90,6 +90,15 @@ function ico(sizes) {
 
 const out = path.join(ROOT, 'public', 'icons');
 fs.mkdirSync(out, { recursive: true });
+const desktopOut = path.join(ROOT, 'assets', 'icons');
+fs.mkdirSync(desktopOut, { recursive: true });
 const write = (f, b) => { fs.writeFileSync(f, b); console.log(path.relative(ROOT, f), b.length, 'Bytes'); };
 write(path.join(out, 'favicon-32.png'), png(32, render(32, { round: 0.2, fill: 0.62 })));
-write(path.join(ROOT, 'windows', 'sirtify.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
+write(path.join(desktopOut, 'sirtify.png'), png(512, render(512)));
+write(path.join(desktopOut, 'sirtify.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
+const iconset = path.join(desktopOut, 'sirtify.iconset');
+fs.mkdirSync(iconset, { recursive: true });
+for (const size of [16, 32, 128, 256, 512]) {
+  write(path.join(iconset, `icon_${size}x${size}.png`), png(size, render(size)));
+  write(path.join(iconset, `icon_${size}x${size}@2x.png`), png(size * 2, render(size * 2)));
+}

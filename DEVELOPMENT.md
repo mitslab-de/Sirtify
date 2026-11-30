@@ -9,7 +9,8 @@ Technical notes for anyone who wants to work on the code. Installation and usage
 | Folder / file | Contents |
 |---|---|
 | `desktop/main.js` | Electron main process: one window (single instance), starts the server invisibly as a child process, shows a splash screen, stops the server when the window closes |
-| `desktop/migrate.js` | moves an older installation and data folder over to the current locations on first start |
+| `desktop/platform.js` | native data locations, icons and package hints for Windows, Linux and macOS |
+| `desktop/migrate.js` | moves an older Windows installation and data folder over to the current locations on first start |
 | `server.js` | Node.js server without dependencies: REST API, static files, streaming of the user's own audio files |
 | `lib/` | Spotify/YouTube import, matching songs to YouTube videos, song catalog, mixes and recommendations, lyrics, artist photos, backups, listening history, request pacing |
 | `public/` | user interface: vanilla JavaScript ES modules, no framework, no build step |
@@ -17,7 +18,7 @@ Technical notes for anyone who wants to work on the code. Installation and usage
 | `public/js/intro.js` | welcome screen on first start: language and name |
 | `catalog/` | place for a self-built song catalog (`catalog.json`) and artist list (`artists.json`). **Not in the repository** (see [CATALOG.md](CATALOG.md)) |
 | `tools/` | build the song catalog and artist list, draw the icons, build the program and the installer |
-| `windows/` | program icon |
+| `assets/icons/` | generated Windows, Linux and macOS application icons |
 
 ---
 
@@ -26,10 +27,10 @@ Technical notes for anyone who wants to work on the code. Installation and usage
 ```mermaid
 flowchart LR
     subgraph PC["Your PC"]
-        EXE["Sirtify.exe<br>(Electron window)"] -- "starts / stops" --> SRV["server.js<br>Node.js, 127.0.0.1 only"]
+        EXE["Sirtify<br>(Electron window)"] -- "starts / stops" --> SRV["server.js<br>Node.js, 127.0.0.1 only"]
         EXE -- "http://localhost:port" --> UI["public/<br>interface (ES modules)"]
         UI -- "REST /api/*" --> SRV
-        SRV <--> DATA[("%LOCALAPPDATA%\SirtifyData\data<br>db.json · history.jsonl<br>media/ · backups/")]
+        SRV <--> DATA[("native SirtifyData/data folder<br>db.json · history.jsonl<br>media/ · backups/")]
         SRV -.-> CAT[("catalog/<br>optional, self-built")]
     end
     UI -- "IFrame player" --> YT["YouTube"]
@@ -38,21 +39,23 @@ flowchart LR
 
 ## Start-up
 
-1. `Sirtify.exe` starts `server.js` as a child process (Electron in Node mode, `ELECTRON_RUN_AS_NODE=1`) on `127.0.0.1:8787`. If that port is taken, it uses the next free one.
+1. The Sirtify desktop executable starts `server.js` as a child process (Electron in Node mode, `ELECTRON_RUN_AS_NODE=1`) on `127.0.0.1:8787`. If that port is taken, it uses the next free one.
 2. The window shows a splash screen right away and then loads `http://localhost:<port>/`. **It has to be `localhost`:** the YouTube player can't be embedded from `file://` pages or bare IP addresses.
 3. On close, the window asks the server to save (`POST /api/shutdown`) and the server exits. If the program disappears unexpectedly, the server stops itself (it watches `SIRTIFY_PARENT_PID`). If the server crashes, the program restarts it up to three times.
 
-A second start of `Sirtify.exe` only brings the existing window to the front.
+A second start only brings the existing window to the front.
 
 ---
 
 ## Data locations
 
-| What | Where |
+| System | Base folder |
 |---|---|
-| Program | `%LOCALAPPDATA%\Programs\sirtify` (installed by the setup) |
-| Library | `%LOCALAPPDATA%\SirtifyData\data`: `db.json` (library and settings), `history.jsonl` (listening history), `media/` (uploaded audio files), `backups/` (daily backups), `catalog-extra.json` (charts loaded in the app) |
-| Window storage | `%LOCALAPPDATA%\SirtifyData\desktop-profile` (volume, queue, playback position); window size and position in `data\window.json` |
+| Windows | `%LOCALAPPDATA%\SirtifyData` |
+| Linux | `$XDG_CONFIG_HOME/SirtifyData`, normally `~/.config/SirtifyData` |
+| macOS | `~/Library/Application Support/SirtifyData` |
+
+The base folder contains `data/` with the library, history, media, backups, chart catalog and window bounds, plus `desktop-profile/` for volume, queue and playback position. `SIRTIFY_BASE` overrides it on every platform. Existing Windows users retain the original path and migration behavior.
 
 New users start with an empty library; the welcome intro asks for the language and a name (`profile.setup === false`).
 
@@ -104,15 +107,15 @@ All outgoing requests go through `lib/net.js`, which paces requests per host and
 
 ## Build
 
-**Requirements:** [Node.js](https://nodejs.org) 18 or newer. The project itself has no npm dependencies; the build script downloads Electron, `@electron/packager` and (for `--setup`) `electron-builder` once into a separate build folder (`SIRTIFY_BUILD_DIR`, default `%TEMP%\sirtify-build`).
+**Requirements:** [Node.js](https://nodejs.org) 18 or newer. The project itself has no npm dependencies; the build script downloads Electron, `@electron/packager` and (for `--setup`) `electron-builder` once into a separate build folder (`SIRTIFY_BUILD_DIR`, otherwise the system temporary folder).
 
-```powershell
-node tools/build-desktop.js --public --setup   # dist/Sirtify-<version>.exe without a song catalog (public release)
-node tools/build-desktop.js --setup            # the same, including catalog/ if present
-node tools/build-desktop.js --public           # only the program folder dist/Sirtify
+```bash
+node tools/build-desktop.js --platform win --public --setup    # Windows x64 NSIS installer
+node tools/build-desktop.js --platform linux --public --setup  # Linux x64 AppImage and DEB
+node tools/build-desktop.js --platform mac --public --setup    # unsigned macOS arm64 DMG
 ```
 
-The setup (electron-builder/NSIS) installs per user without admin rights to `%LOCALAPPDATA%\Programs\sirtify`, creates Start menu and desktop shortcuts with the app ID `io.github.thesirhub.sirtify` (the same as `APP_ID` in `desktop/main.js`, so pinned taskbar icons and the window belong together), registers the uninstaller under Windows → Apps and starts Sirtify. Installed files carry no "downloaded from the internet" mark, so SmartScreen only asks once, for the setup itself.
+The command must run on the requested operating system. Without `--setup` it produces only an unpacked application directory; without `--public` it includes a local personal catalog. Windows uses NSIS, Linux produces AppImage and DEB, and macOS produces an unsigned DMG. Tagged commits are built and published by `.github/workflows/build.yml` together with SHA-256 checksums.
 
 ### Options
 

@@ -30,7 +30,13 @@ catalog/artists.json
 dist/
 node_modules/
 *.zip
+*.AppImage
+*.deb
+*.dmg
 tools/.cache/
+
+# Generated from tools/make-icons.js
+assets/icons/sirtify.icns
 
 # Operating system / editor
 .DS_Store
