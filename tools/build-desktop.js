@@ -16,6 +16,7 @@ const OUT = path.join(ROOT, 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const INCLUDE = ['assets', 'desktop', 'lib', 'public', 'catalog', 'server.js', 'LICENSE'];
 const HOST_PLATFORM = { win32: 'win', linux: 'linux', darwin: 'mac' }[process.platform];
+const MAC_FRAMEWORK = path.join('Contents', 'Frameworks', 'Electron Framework.framework', 'Electron Framework');
 
 function option(name) {
   const exact = process.argv.find((arg) => arg.startsWith(`--${name}=`));
@@ -52,6 +53,12 @@ function prepareIcons() {
 function icon() {
   const ext = TARGET === 'win' ? 'ico' : TARGET === 'mac' ? 'icns' : 'png';
   return path.join(ROOT, 'assets', 'icons', `sirtify.${ext}`);
+}
+
+function verifyMacBundle(appPath) {
+  const framework = path.join(appPath, MAC_FRAMEWORK);
+  if (!fs.existsSync(framework)) throw new Error(`Incomplete macOS app bundle: missing ${framework}`);
+  console.log('Verified macOS framework: ' + framework);
 }
 
 async function main() {
@@ -102,6 +109,7 @@ async function main() {
   fs.rmSync(appDir, { recursive: true, force: true });
   fs.cpSync(built, appDir, { recursive: true });
   console.log('Application: ' + appDir);
+  if (TARGET === 'mac') verifyMacBundle(path.join(appDir, 'Sirtify.app'));
   if (process.argv.includes('--setup')) await buildPackages(appDir, stage);
 }
 
@@ -136,7 +144,8 @@ async function buildPackages(appDir, stage) {
     config.mac = { icon: icon(), identity: null, target: [{ target: 'dmg', arch: ['arm64'] }], artifactName: 'Sirtify-${version}-macos-arm64.${ext}' };
     config.dmg = { sign: false };
   }
-  const files = await build({ projectDir: stage, prepackaged: appDir, targets, publish: 'never', config });
+  const prepackaged = TARGET === 'mac' ? path.join(appDir, 'Sirtify.app') : appDir;
+  const files = await build({ projectDir: stage, prepackaged, targets, publish: 'never', config });
   const artifacts = files.filter((file) => /\.(exe|AppImage|deb|dmg)$/i.test(file));
   if (!artifacts.length) throw new Error('No distributable package was created');
   for (const file of artifacts) {
