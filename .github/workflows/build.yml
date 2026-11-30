@@ -39,6 +39,21 @@ jobs:
           node --check server.js
       - name: Build packages
         run: node tools/build-desktop.js --platform ${{ matrix.platform }} --public --setup
+      - name: Verify macOS DMG bundle
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount_dir="$(mktemp -d)"
+          cleanup() { hdiutil detach "$mount_dir" >/dev/null 2>&1 || true; rmdir "$mount_dir" || true; }
+          trap cleanup EXIT
+          hdiutil attach dist/*.dmg -mountpoint "$mount_dir" -nobrowse -readonly
+          app="$mount_dir/Sirtify.app"
+          framework="$app/Contents/Frameworks/Electron Framework.framework/Electron Framework"
+          test -x "$app/Contents/MacOS/Sirtify"
+          test -f "$framework"
+          otool -L "$app/Contents/MacOS/Sirtify"
+          test -n "$(find "$app/Contents/Frameworks" -maxdepth 1 -name '*.framework' -print -quit)"
       - uses: actions/upload-artifact@v6
         with:
           name: sirtify-${{ matrix.artifact }}
