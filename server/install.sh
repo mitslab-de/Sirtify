@@ -38,15 +38,34 @@ install -o root -g root -m 0644 "$SOURCE_DIR/server/sirtify.service" /etc/system
 CONFIG_FILE="$CONFIG_DIR/sirtify.env"
 if [[ ! -e "$CONFIG_FILE" ]]; then
   install -o root -g sirtify -m 0640 "$SOURCE_DIR/server/sirtify.env.example" "$CONFIG_FILE"
-  systemctl daemon-reload
-  echo "Created $CONFIG_FILE. Replace both example values, then run this installer again."
-  exit 0
 fi
 
 if grep -Eq 'example-tailnet|you@example\.com' "$CONFIG_FILE"; then
-  echo "Refusing to start with placeholders in $CONFIG_FILE." >&2
-  echo "Set SIRTIFY_PUBLIC_HOST and SIRTIFY_ALLOWED_USERS, then run this installer again." >&2
-  exit 1
+  DETECTED=()
+  if command -v tailscale >/dev/null 2>&1; then
+    mapfile -t DETECTED < <(tailscale status --json 2>/dev/null | node -e '
+      const fs = require("fs");
+      const d = JSON.parse(fs.readFileSync(0, "utf8"));
+      const self = d.Self || {};
+      const user = (d.User || {})[String(self.UserID)] || {};
+      process.stdout.write(String(self.DNSName || "").replace(/\.$/, "") + "\n" + String(user.LoginName || "") + "\n");
+    ' 2>/dev/null) || true
+  fi
+  TS_HOST=${DETECTED[0]:-}
+  TS_LOGIN=${DETECTED[1]:-}
+  if [[ $TS_HOST =~ ^[A-Za-z0-9.-]+\.ts\.net$ && $TS_LOGIN =~ ^[A-Za-z0-9@._+-]+$ ]]; then
+    CONFIG_TMP=$(mktemp)
+    sed -e "s|sirtify-server\.example-tailnet\.ts\.net|$TS_HOST|" \
+        -e "s|you@example\.com|$TS_LOGIN|" "$CONFIG_FILE" > "$CONFIG_TMP"
+    install -o root -g sirtify -m 0640 "$CONFIG_TMP" "$CONFIG_FILE"
+    unlink "$CONFIG_TMP"
+    echo "Detected Tailscale host $TS_HOST and allowed login $TS_LOGIN."
+  else
+    systemctl daemon-reload
+    echo "Could not detect the Tailscale hostname and login automatically." >&2
+    echo "Set SIRTIFY_PUBLIC_HOST and SIRTIFY_ALLOWED_USERS in $CONFIG_FILE, then run this installer again." >&2
+    exit 1
+  fi
 fi
 
 chown -R root:root "$APP_DIR"

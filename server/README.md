@@ -32,16 +32,14 @@ From a trusted checkout of this repository:
 
 ```bash
 sudo ./server/install.sh
-sudoedit /etc/sirtify/sirtify.env
-sudo ./server/install.sh
 ```
 
-Set:
+The installer automatically reads the following values from the existing Tailscale connection:
 
-- `SIRTIFY_PUBLIC_HOST` to the exact `*.ts.net` hostname, without `https://` or a path.
-- `SIRTIFY_ALLOWED_USERS` to one or more comma-separated Tailscale logins.
+- the server's exact `*.ts.net` hostname;
+- the Tailscale login allowed to open Sirtify.
 
-The installer deliberately refuses to start while example values remain.
+If automatic detection is not possible, the installer stops safely and asks you to edit `/etc/sirtify/sirtify.env`. Set `SIRTIFY_PUBLIC_HOST` to the exact hostname without `https://` or a path, set `SIRTIFY_ALLOWED_USERS` to one or more comma-separated Tailscale logins, then run the installer again.
 
 ## 3. Publish inside the tailnet
 

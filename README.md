@@ -102,25 +102,11 @@ Use this edition when you want one always-on library that you can reach privatel
 git clone --branch codex/ubuntu-server https://github.com/mitslab-de/Sirtify.git
 cd Sirtify
 sudo ./server/install.sh
-sudoedit /etc/sirtify/sirtify.env
-```
-
-In the opened configuration, replace both example values:
-
-```ini
-SIRTIFY_PUBLIC_HOST=sirtify-server.YOUR-TAILNET.ts.net
-SIRTIFY_ALLOWED_USERS=your-tailscale-login@example.com
-```
-
-Then finish the installation and enable the private HTTPS address:
-
-```bash
-sudo ./server/install.sh
 sudo tailscale serve --bg http://127.0.0.1:8787
 tailscale serve status
 ```
 
-Open the `https://...ts.net` address printed by the final command. Never forward port 8787, expose it through DynDNS, or enable Tailscale Funnel. The complete security, access-policy, backup, update and troubleshooting guide is in **[Ubuntu Server deployment](server/README.md)**.
+The installer reads the hostname and your login from the existing Tailscale connection automatically. Open the `https://...ts.net` address printed by the final command. Never forward port 8787, expose it through DynDNS, or enable Tailscale Funnel. The complete security, manual-configuration fallback, backup, update and troubleshooting guide is in **[Ubuntu Server deployment](server/README.md)**.
 
 ### macOS Local and Windows
 
