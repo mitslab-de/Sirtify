@@ -24,6 +24,7 @@ const { resolve: resolveTrack } = require('./lib/resolve');
 
 const PORT = parseInt(process.env.PORT, 10) || 8787;
 const SERVER_MODE = process.env.SIRTIFY_SERVER_MODE === '1';
+const SOCKET_PATH = process.env.SIRTIFY_SOCKET_PATH || '/run/sirtify/sirtify.sock';
 const PUBLIC_HOSTS = new Set(String(process.env.SIRTIFY_PUBLIC_HOST || '')
   .split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
 const ALLOWED_USERS = new Set(String(process.env.SIRTIFY_ALLOWED_USERS || '')
@@ -324,9 +325,8 @@ async function route(req, res) {
   }
   if (SERVER_MODE) {
     const login = String(req.headers['tailscale-user-login'] || '').trim().toLowerCase();
-    // The only unauthenticated route is a loopback health check. Tailscale identity headers are
-    // trustworthy here because server mode must keep listening on loopback (validated at startup).
-    const localHealth = localHost && p === '/api/ping' && (req.socket.remoteAddress || '').includes('127.0.0.1');
+    // The only unauthenticated route is a health check over the protected Unix socket.
+    const localHealth = localHost && p === '/api/ping' && !req.socket.remoteAddress;
     if (!localHealth && !ALLOWED_USERS.has(login)) return send(res, 401, { error: 'Tailscale user is not allowed.' });
   }
   // write requests only from our own page – not from foreign websites in the browser.
@@ -536,16 +536,25 @@ server.requestTimeout = 0;      // large uploads may take longer
 server.headersTimeout = 30000;
 
 function start(port = PORT) {
-  if (SERVER_MODE && !/^(127\.0\.0\.1|::1|localhost)$/i.test(HOST)) {
-    return Promise.reject(new Error('Server mode must listen on localhost. Use Tailscale Serve as the HTTPS proxy.'));
-  }
   if (SERVER_MODE && (!PUBLIC_HOSTS.size || !ALLOWED_USERS.size)) {
     return Promise.reject(new Error('Server mode requires SIRTIFY_PUBLIC_HOST and SIRTIFY_ALLOWED_USERS.'));
   }
-  return new Promise((resolve) => {
-    server.listen(port, HOST, () => {
-      const p = server.address().port;
-      console.log(`\n  Sirtify server running at http://localhost:${p}\n  Data folder: ${DATA}\n`);
+  return new Promise((resolve, reject) => {
+    const target = SERVER_MODE ? SOCKET_PATH : { port, host: HOST };
+    if (SERVER_MODE) {
+      if (!path.isAbsolute(SOCKET_PATH)) return reject(new Error('SIRTIFY_SOCKET_PATH must be an absolute path.'));
+      try {
+        const stale = fs.lstatSync(SOCKET_PATH);
+        if (!stale.isSocket()) return reject(new Error('SIRTIFY_SOCKET_PATH exists and is not a Unix socket.'));
+        fs.unlinkSync(SOCKET_PATH);
+      } catch (e) {
+        if (e.code !== 'ENOENT') return reject(e);
+      }
+    }
+    server.listen(target, () => {
+      if (SERVER_MODE) fs.chmodSync(SOCKET_PATH, 0o600);
+      const location = SERVER_MODE ? SOCKET_PATH : `http://localhost:${server.address().port}`;
+      console.log(`\n  Sirtify server running at ${location}\n  Data folder: ${DATA}\n`);
       maintenance();
       resolve(server);
     });
@@ -564,7 +573,7 @@ if (require.main === module) {
   process.on('SIGINT', flushAndExit);
   server.once('error', (e) => {
     if (e.code === 'EADDRINUSE') {
-      console.log(`\n  Sirtify is already running on port ${PORT} – nothing else to do.\n`);
+      console.log(`\n  Sirtify is already running at ${SERVER_MODE ? SOCKET_PATH : `port ${PORT}`} – nothing else to do.\n`);
       process.exit(0);
     }
     console.error('Server could not start:', e.message);

@@ -1,11 +1,12 @@
 # Sirtify on Ubuntu Server
 
-This deployment keeps Sirtify private: Node listens only on `127.0.0.1`, while Tailscale Serve provides the HTTPS endpoint and authenticated user identity. Do not expose port 8787 through a router, cloud firewall, reverse proxy, Tailscale Funnel, or DynDNS.
+This deployment keeps Sirtify private: Node listens only on a protected Unix socket, while Tailscale Serve provides the HTTPS endpoint and authenticated user identity. Sirtify opens no TCP port. Do not add a router rule, cloud firewall rule, reverse proxy, Tailscale Funnel, or DynDNS.
 
 ## Security model
 
 - Tailscale encrypts transport and restricts which users can reach the server.
 - Tailscale Serve terminates HTTPS and passes the authenticated login in a protected identity header.
+- Only the `sirtify` service account and the root-run Tailscale daemon can reach `/run/sirtify/sirtify.sock`; ordinary local processes cannot forge that identity at the application boundary.
 - Sirtify accepts only its configured hostname and explicit login allowlist.
 - State-changing browser requests require a same-origin HTTPS `Origin` header.
 - The systemd service has no Linux capabilities and can write only `/var/lib/sirtify`.
@@ -14,9 +15,19 @@ Processes already running as root on the Ubuntu server remain trusted. Keep the 
 
 ## 1. Prepare Ubuntu and Tailscale
 
-Install current security updates, Node.js 18 or newer, Git, and Tailscale. If this server was already connected to your tailnet, only verify the connection:
+The supported baseline is Ubuntu Server 24.04 LTS, Node.js 18 or newer and Tailscale 1.98.9 or newer. Install the normal Ubuntu packages first:
 
 ```bash
+sudo apt update
+sudo apt upgrade -y
+sudo apt install -y git nodejs curl
+node --version
+```
+
+Install Tailscale from its official Linux instructions if it is not installed yet. If this server is already connected to your tailnet, only verify the connection and version:
+
+```bash
+tailscale version
 tailscale status
 ```
 
@@ -24,13 +35,15 @@ If the command lists your server and other devices, Tailscale is ready. Do **not
 
 The supplied `tailscale-policy.example.hujson` is optional advanced hardening for administrators who deliberately manage servers as tagged non-user devices. A normal existing Tailscale connection works without it.
 
-If UFW is enabled, there is no need to allow port 8787. SSH should preferably be allowed only through Tailscale; verify a second SSH session before changing existing firewall access.
+If UFW is enabled, do not add a Sirtify rule because the server opens no TCP port. SSH should preferably be allowed only through Tailscale; verify a second SSH session before changing existing firewall access.
 
 ## 2. Install Sirtify
 
-From a trusted checkout of this repository:
+For the stable v4.2.0 release:
 
 ```bash
+git clone --branch v4.2.0 https://github.com/mitslab-de/Sirtify.git
+cd Sirtify
 sudo ./server/install.sh
 ```
 
@@ -44,7 +57,7 @@ If automatic detection is not possible, the installer stops safely and asks you 
 ## 3. Publish inside the tailnet
 
 ```bash
-sudo tailscale serve --bg http://127.0.0.1:8787
+sudo tailscale serve --bg unix:/run/sirtify/sirtify.sock
 tailscale serve status
 ```
 
@@ -55,18 +68,22 @@ Useful checks:
 ```bash
 systemctl status sirtify
 journalctl -u sirtify -n 100 --no-pager
-curl --fail http://127.0.0.1:8787/api/ping
-ss -ltnp | grep 8787
+sudo curl --fail --unix-socket /run/sirtify/sirtify.sock http://localhost/api/ping
+sudo stat -c '%A %U:%G %n' /run/sirtify /run/sirtify/sirtify.sock
 ```
 
-The final command must show `127.0.0.1:8787`, never `0.0.0.0:8787` or `[::]:8787`.
+The directory must be accessible only by `sirtify`; the socket must not be writable or connectable by ordinary users.
 
 ## Updates
 
-Review and check out the desired release or commit, then rerun:
+Update to a reviewed release, then rerun the installer and verify the service:
 
 ```bash
+cd ~/Sirtify
+git fetch --tags
+git checkout v4.2.0   # replace with the newer reviewed release
 sudo ./server/install.sh
+sudo systemctl status sirtify --no-pager
 ```
 
 The installer replaces application files but does not touch `/var/lib/sirtify`. Pinning a reviewed tag or commit is safer than unattended updates from a moving branch.
@@ -81,7 +98,29 @@ sudo ./server/backup.sh /mnt/encrypted-backup/sirtify
 
 The script retains archives for 30 days. Store its destination on encrypted storage or copy it to an encrypted off-site backup. Test restoration periodically on a separate machine.
 
-To restore, stop the service, archive the current data directory, extract the chosen archive into `/var/lib/sirtify`, restore ownership to `sirtify:sirtify`, and start the service again. Never overwrite the only copy of the current data while testing a restore.
+To restore an archive, keep the current data as a recoverable copy:
+
+```bash
+sudo systemctl stop sirtify
+sudo mv /var/lib/sirtify /var/lib/sirtify.before-restore
+sudo install -d -o sirtify -g sirtify -m 0700 /var/lib/sirtify
+sudo tar --extract --gzip --file /mnt/encrypted-backup/sirtify/sirtify-YYYY-MM-DDTHHMMSSZ.tar.gz --directory /var/lib/sirtify
+sudo chown -R sirtify:sirtify /var/lib/sirtify
+sudo systemctl start sirtify
+sudo systemctl status sirtify --no-pager
+```
+
+Delete `/var/lib/sirtify.before-restore` only after verifying the restored library.
+
+## Troubleshooting
+
+- **`Node.js 18 or newer is required`:** run `sudo apt update && sudo apt install -y nodejs`, check `node --version`, then rerun the installer.
+- **`Tailscale 1.98.9 or newer is required`:** update Tailscale using its official Ubuntu repository, check `tailscale version`, then rerun the installer.
+- **Tailscale is already connected:** do not run `tailscale up`; `tailscale status` is sufficient.
+- **Installer cannot detect the hostname or login:** run `sudoedit /etc/sirtify/sirtify.env`, replace only `SIRTIFY_PUBLIC_HOST` and `SIRTIFY_ALLOWED_USERS`, then rerun `sudo ./server/install.sh`.
+- **Phone cannot connect:** enable Tailscale on the phone, confirm it uses the same tailnet, and open exactly the HTTPS URL from `tailscale serve status`.
+- **`Host is not allowed`:** ensure `SIRTIFY_PUBLIC_HOST` exactly matches the hostname from `tailscale serve status`, without `https://` or a path, then run `sudo systemctl restart sirtify`.
+- **Service does not start:** inspect `sudo journalctl -u sirtify -n 100 --no-pager`; do not work around the error by opening a network port.
 
 ## Removing network publication
 
