@@ -36,9 +36,10 @@ function validateTarget() {
   if (TARGET !== HOST_PLATFORM) throw new Error(`${TARGET} packages must be built on ${TARGET}; this host is ${HOST_PLATFORM || process.platform}`);
 }
 
-function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit' });
-  if (result.status !== 0) throw new Error(`${command} failed`);
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { stdio: 'inherit', ...options });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed with exit code ${result.status}`);
 }
 
 function prepareIcons() {
@@ -61,7 +62,7 @@ async function main() {
   const needBuilder = process.argv.includes('--setup') && !fs.existsSync(path.join(WORK, 'node_modules', 'electron-builder'));
   if (!fs.existsSync(path.join(WORK, 'node_modules', '@electron', 'packager')) || needBuilder) {
     fs.writeFileSync(workPackage, JSON.stringify({ name: 'sirtify-build', private: true, dependencies: { electron: ELECTRON, '@electron/packager': PACKAGER, 'electron-builder': BUILDER } }, null, 2));
-    run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--no-audit', '--no-fund', '--prefix', WORK]);
+    run('npm', ['install', '--no-audit', '--no-fund', '--prefix', WORK], { shell: process.platform === 'win32' });
   }
 
   const stage = path.join(WORK, 'stage');
