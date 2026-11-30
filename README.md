@@ -102,17 +102,19 @@ On Ubuntu Server 24.04 LTS, install the prerequisites and verify the existing Ta
 
 ```bash
 sudo apt update
-sudo apt install -y git nodejs curl
+sudo apt install -y nodejs curl
 node --version        # must show v18 or newer
 tailscale version     # must show 1.98.9 or newer
 tailscale status
 ```
 
-Then install the stable server edition:
+Then download and install the clearly labelled **Linux Server** package from the release:
 
 ```bash
-git clone --branch v4.2.0 https://github.com/mitslab-de/Sirtify.git
-cd Sirtify
+cd /tmp
+curl -fLO https://github.com/mitslab-de/Sirtify/releases/download/v4.2.0/Sirtify-4.2.0-linux-server.tar.gz
+tar -xzf Sirtify-4.2.0-linux-server.tar.gz
+cd Sirtify-4.2.0-linux-server
 sudo ./server/install.sh
 sudo tailscale serve --bg unix:/run/sirtify/sirtify.sock
 tailscale serve status
