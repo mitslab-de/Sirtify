@@ -9,6 +9,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "test": "node --test test/*.test.js",
     "build": "node tools/build-desktop.js --public --setup",
     "build:windows": "node tools/build-desktop.js --platform win --public --setup",
     "build:linux": "node tools/build-desktop.js --platform linux --public --setup",

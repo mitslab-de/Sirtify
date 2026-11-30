@@ -148,7 +148,15 @@ async function save() {
     S.data.rev = r.rev;
     if (v === S.version) S.dirty = false; else saveSoon();
   } catch (e) {
-    setOffline(true);
+    if (e.status === 409) {
+      // Another browser saved first. Never overwrite its newer library with a stale full-state PUT.
+      try {
+        const d = await api('/api/state');
+        S.data = normalize(d); S.rev = d.rev || 0; S.dirty = false;
+        invalidate(); cacheNow(); emit('remote');
+        toast(t('The library changed in another window. The newest version was loaded.'), 'error', 8000);
+      } catch { setOffline(true); }
+    } else setOffline(true);
   } finally {
     S.saving = false;
   }

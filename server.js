@@ -23,6 +23,11 @@ const log = require('./lib/log');
 const { resolve: resolveTrack } = require('./lib/resolve');
 
 const PORT = parseInt(process.env.PORT, 10) || 8787;
+const SERVER_MODE = process.env.SIRTIFY_SERVER_MODE === '1';
+const PUBLIC_HOSTS = new Set(String(process.env.SIRTIFY_PUBLIC_HOST || '')
+  .split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
+const ALLOWED_USERS = new Set(String(process.env.SIRTIFY_ALLOWED_USERS || '')
+  .split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean));
 let VERSION = '0';
 try { VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version; } catch { /* doesn't matter */ }
 
@@ -131,9 +136,21 @@ function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     'content-type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
     'cache-control': 'no-store',
+    ...securityHeaders(),
     ...headers,
   });
   res.end(data);
+}
+
+function securityHeaders() {
+  return {
+    'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    ...(SERVER_MODE ? { 'strict-transport-security': 'max-age=31536000' } : {}),
+  };
 }
 
 function fail(res, e) {
@@ -170,6 +187,7 @@ function serveFile(req, res, file, { immutable = false } = {}) {
       'content-type': type,
       'accept-ranges': 'bytes',
       'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+      ...securityHeaders(),
     };
     const range = req.headers.range;
     if (range) {
@@ -296,15 +314,32 @@ async function route(req, res) {
   const p = url.pathname;
   const q = url.searchParams;
 
-  // only requests via localhost/127.0.0.1/[::1]: protects against "DNS rebinding" (a foreign website pointing its name at this PC)
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(String(req.headers.host || ''))) {
-    return send(res, 403, { error: 'Only reachable via localhost.' });
+  const host = String(req.headers.host || '').toLowerCase();
+  const localHost = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+  const publicHost = PUBLIC_HOSTS.has(host) || PUBLIC_HOSTS.has(host.replace(/:\d+$/, ''));
+  // Desktop mode remains localhost-only. Server mode additionally trusts exactly the configured
+  // Tailscale Serve hostname, never arbitrary Host headers (DNS rebinding protection).
+  if (!localHost && !(SERVER_MODE && publicHost)) {
+    return send(res, 403, { error: 'Host is not allowed.' });
+  }
+  if (SERVER_MODE) {
+    const login = String(req.headers['tailscale-user-login'] || '').trim().toLowerCase();
+    // The only unauthenticated route is a loopback health check. Tailscale identity headers are
+    // trustworthy here because server mode must keep listening on loopback (validated at startup).
+    const localHealth = localHost && p === '/api/ping' && (req.socket.remoteAddress || '').includes('127.0.0.1');
+    if (!localHealth && !ALLOWED_USERS.has(login)) return send(res, 401, { error: 'Tailscale user is not allowed.' });
   }
   // write requests only from our own page – not from foreign websites in the browser.
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) {
     let ok = false;
-    try { ok = new URL(req.headers.origin).host === req.headers.host; } catch { /* invalid */ }
+    try {
+      const origin = new URL(req.headers.origin);
+      ok = origin.host === req.headers.host && (!SERVER_MODE || localHost || origin.protocol === 'https:');
+    } catch { /* invalid */ }
     if (!ok) return send(res, 403, { error: 'Foreign origin rejected.' });
+  }
+  if (SERVER_MODE && req.method !== 'GET' && req.method !== 'HEAD' && !req.headers.origin) {
+    return send(res, 403, { error: 'Origin header required.' });
   }
 
   if (!p.startsWith('/api/') && !p.startsWith('/media/')) {
@@ -349,6 +384,9 @@ async function route(req, res) {
       const body = JSON.parse((await readBody(req)).toString('utf8'));
       if (!body || typeof body !== 'object' || !body.tracks || typeof body.tracks !== 'object' || Array.isArray(body.tracks) || !Array.isArray(body.playlists)) {
         return send(res, 400, { error: 'Invalid state.' });
+      }
+      if (SERVER_MODE && Number(body.rev) !== db.rev) {
+        return send(res, 409, { error: 'The library changed in another window.', rev: db.rev });
       }
       body.rev = db.rev + 1;
       db = body;
@@ -498,6 +536,12 @@ server.requestTimeout = 0;      // large uploads may take longer
 server.headersTimeout = 30000;
 
 function start(port = PORT) {
+  if (SERVER_MODE && !/^(127\.0\.0\.1|::1|localhost)$/i.test(HOST)) {
+    return Promise.reject(new Error('Server mode must listen on localhost. Use Tailscale Serve as the HTTPS proxy.'));
+  }
+  if (SERVER_MODE && (!PUBLIC_HOSTS.size || !ALLOWED_USERS.size)) {
+    return Promise.reject(new Error('Server mode requires SIRTIFY_PUBLIC_HOST and SIRTIFY_ALLOWED_USERS.'));
+  }
   return new Promise((resolve) => {
     server.listen(port, HOST, () => {
       const p = server.address().port;
@@ -526,6 +570,9 @@ if (require.main === module) {
     console.error('Server could not start:', e.message);
     process.exit(1);
   });
-  start();
+  start().catch((e) => {
+    console.error('Server could not start:', e.message);
+    process.exit(1);
+  });
 }
 module.exports = { start, server };

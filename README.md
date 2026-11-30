@@ -64,6 +64,8 @@
 
 ## Installation
 
+For a private, always-on Ubuntu instance accessed through Tailscale, see **[Ubuntu Server deployment](server/README.md)**. The normal desktop build remains localhost-only.
+
 Download the package for your system from the [latest release](../../releases/latest):
 
 | System | Package | Installation |
