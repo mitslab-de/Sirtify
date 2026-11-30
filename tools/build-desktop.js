@@ -131,7 +131,7 @@ async function buildPackages(appDir, stage) {
   fs.rmSync(output, { recursive: true, force: true });
   if (TARGET === 'mac') {
     const dmgRoot = path.join(WORK, 'dmg-root');
-    const destination = path.join(OUT, `Sirtify-${pkg.version}-macos-arm64.dmg`);
+    const destination = path.join(OUT, `Sirtify-${pkg.version}-local-macos-arm64.dmg`);
     fs.rmSync(dmgRoot, { recursive: true, force: true });
     fs.mkdirSync(dmgRoot, { recursive: true });
     fs.cpSync(path.join(appDir, 'Sirtify.app'), path.join(dmgRoot, 'Sirtify.app'), { recursive: true, verbatimSymlinks: true });
@@ -166,7 +166,7 @@ async function buildPackages(appDir, stage) {
       icon: path.join(stage, 'assets', 'icons', 'sirtify.png'), category: 'AudioVideo;Audio;Player',
       maintainer: 'Sirtify contributors', synopsis: 'Private music player',
       target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
-      artifactName: 'Sirtify-${version}-linux-x64.${ext}',
+      artifactName: 'Sirtify-${version}-local-linux-x64.${ext}',
     };
   }
   const files = await build({ projectDir: stage, prepackaged: appDir, targets, publish: 'never', config });

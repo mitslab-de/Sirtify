@@ -16,7 +16,12 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* no JSON */ }
-  if (!res.ok) throw new Error(data && data.error ? tMsg(data.error) : t('Error {s}', { s: res.status }));
+  if (!res.ok) {
+    const error = new Error(data && data.error ? tMsg(data.error) : t('Error {s}', { s: res.status }));
+    error.status = res.status;
+    error.data = data;
+    throw error;
+  }
   return data;
 }
 

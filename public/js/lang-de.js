@@ -557,6 +557,7 @@ export const DE = {
   "Back online – saving changes": "Wieder online – Änderungen werden gespeichert",
   "Back online – loaded the state from the server (offline changes discarded).": "Wieder online – der Stand vom Server wurde geladen (Offline-Änderungen verworfen).",
   "Back online": "Wieder online",
+  "The library changed in another window. The newest version was loaded.": "Die Mediathek wurde in einem anderen Fenster geändert. Die neueste Version wurde geladen.",
   "This isn't a Sirtify backup.": "Das ist keine Sirtify-Sicherung.",
   "Song not found.": "Song nicht gefunden.",
   "No source found for “{title}”.": "Keine Quelle für „{title}\" gefunden.",

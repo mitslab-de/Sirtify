@@ -64,15 +64,76 @@
 
 ## Installation
 
+Choose the edition that matches how you want to use Sirtify:
+
+| Edition | Runs where? | Access |
+|---|---|---|
+| **Linux Local** | On your Linux desktop, only while Sirtify is open | This device only |
+| **macOS Local** | On your Mac, only while Sirtify is open | This device only |
+| **Linux Server (Ubuntu)** | Continuously on an Ubuntu server | Your approved devices through Tailscale |
+| Windows | On your Windows desktop, only while Sirtify is open | This device only |
+
+### Linux Local
+
+Download either the AppImage or DEB from the [latest release](../../releases/latest). The word `local` in the filename makes clear that this edition is not a network server.
+
+Run the AppImage:
+
+```bash
+cd ~/Downloads
+chmod +x Sirtify-*-local-linux-x64.AppImage
+./Sirtify-*-local-linux-x64.AppImage
+```
+
+Or install the DEB on Ubuntu, Debian or Mint:
+
+```bash
+cd ~/Downloads
+sudo apt install ./Sirtify-*-local-linux-x64.deb
+```
+
+The Local edition listens exclusively on `127.0.0.1` and cannot be opened from another device.
+
+### Linux Server (Ubuntu)
+
+Use this edition when you want one always-on library that you can reach privately from your own computers and phones. Sirtify listens on a protected Unix socket and is published as HTTPS only inside your tailnet. If `tailscale status` already lists your devices, do not run `tailscale up` again and do not configure a tag.
+
+On Ubuntu Server 24.04 LTS, install the prerequisites and verify the existing Tailscale connection:
+
+```bash
+sudo apt update
+sudo apt install -y git nodejs curl
+node --version        # must show v18 or newer
+tailscale version     # must show 1.98.9 or newer
+tailscale status
+```
+
+Then install the stable server edition:
+
+```bash
+git clone --branch v4.2.0 https://github.com/mitslab-de/Sirtify.git
+cd Sirtify
+sudo ./server/install.sh
+sudo tailscale serve --bg unix:/run/sirtify/sirtify.sock
+tailscale serve status
+```
+
+The installer reads the hostname and your login from the existing Tailscale connection automatically. Open the `https://...ts.net` address printed by the final command. There is no Sirtify network port to forward: do not add DynDNS, a reverse proxy or Tailscale Funnel. The complete security, backup, update, restore and troubleshooting guide is in **[Ubuntu Server deployment](server/README.md)**.
+
+On a phone, Sirtify automatically switches to a compact touch layout. Use **Add to Home Screen** in Safari or Chrome to launch it like an app with the Sirtify logo. The phone must be connected to the same Tailscale network.
+
+### macOS Local and Windows
+
 Download the package for your system from the [latest release](../../releases/latest):
 
 | System | Package | Installation |
 |---|---|---|
 | Windows 10/11 x64 | `Sirtify-<version>-windows-x64.exe` | Run the installer. It installs per user and creates Start-menu and desktop shortcuts. |
-| Linux x64 | `Sirtify-<version>-linux-x64.AppImage` | Make it executable and run it, or install the `.deb` package on Debian, Ubuntu or Mint. |
-| macOS Apple Silicon | `Sirtify-<version>-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
+| macOS Apple Silicon (local) | `Sirtify-<version>-local-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
 
 Installing a newer package keeps the library. Uninstalling the program also leaves the separate data folder untouched.
+
+Packages marked **local** run only on the device on which they are opened; their server listens exclusively on localhost. They are intentionally separate from the always-on Ubuntu Server edition.
 
 ### "Windows protected your PC"?
 
@@ -267,7 +328,7 @@ Prefer to do it yourself? The step-by-step guide is in **[CATALOG.md](CATALOG.md
 | Apple (iTunes Search API, charts RSS) | charts and song catalog, only if you load or build one |
 | Spotify | only when you import a Spotify link |
 
-- The built-in server only listens on `127.0.0.1` and checks where requests come from, so other devices and websites can't read your library.
+- Local editions listen only on `127.0.0.1`. The Ubuntu Server edition uses a protected Unix socket behind Tailscale Serve; neither mode exposes a Sirtify port to the LAN or internet.
 
 ---
 

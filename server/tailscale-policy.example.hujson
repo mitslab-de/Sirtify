@@ -1,0 +1,21 @@
+{
+  "tagOwners": {
+    "tag:sirtify": ["you@example.com"],
+  },
+
+  "grants": [
+    {
+      "src": ["you@example.com"],
+      "dst": ["tag:sirtify"],
+      "ip": ["tcp:443"],
+    },
+  ],
+
+  "tests": [
+    {
+      "src": "you@example.com",
+      "accept": ["tag:sirtify:443"],
+    },
+  ],
+}
+

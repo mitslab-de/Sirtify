@@ -115,7 +115,7 @@ node tools/build-desktop.js --platform linux --public --setup  # Linux x64 AppIm
 node tools/build-desktop.js --platform mac --public --setup    # unsigned macOS arm64 DMG
 ```
 
-The command must run on the requested operating system. Without `--setup` it produces only an unpacked application directory; without `--public` it includes a local personal catalog. Windows uses NSIS, Linux produces AppImage and DEB, and macOS produces an unsigned DMG. Tagged commits are built and published by `.github/workflows/build.yml` together with SHA-256 checksums.
+The command must run on the requested operating system. Without `--setup` it produces only an unpacked application directory; without `--public` it includes a local personal catalog. Windows uses NSIS. Linux produces AppImage and DEB files carrying `local` in their release filenames, and macOS produces an unsigned DMG carrying the same `local` marker. These desktop builds listen only on localhost. Tagged commits are built and published by `.github/workflows/build.yml` together with SHA-256 checksums.
 
 ### Options
 
