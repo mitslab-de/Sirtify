@@ -86,7 +86,7 @@ This works in the normal installed app. Nothing else is needed.
 
 **Keep them up to date automatically:** open **Settings** (click your profile picture in the top right → *Settings*) → section **Song catalog** → turn on **"Load current charts automatically"**. Sirtify then refreshes the charts about once a week in the background while the app is open.
 
-The chart songs are stored in your data folder (`%LOCALAPPDATA%\SirtifyData\data\catalog-extra.json`), so they survive app updates. To remove them, turn the switch off and delete that file while Sirtify is closed.
+The chart songs are stored as `data/catalog-extra.json` below the platform-specific `SirtifyData` folder described in README.md, so they survive app updates. To remove them, turn the switch off and delete that file while Sirtify is closed.
 
 ---
 
@@ -96,7 +96,7 @@ This builds the big catalog (100,000+ songs) on your own PC and puts it into you
 
 ### What you need
 
-- Windows 10 or 11.
+- Windows 10/11 x64, Linux x64 or macOS on Apple Silicon.
 - **[Node.js](https://nodejs.org) 18 or newer** (the "LTS" version is fine). Check with `node --version` in a terminal.
 - The **source code** of Sirtify: on the GitHub page click **Code → Download ZIP** and unzip it, or clone it with Git.
 - An internet connection and some patience (about 1–2 hours; the PC can be used normally meanwhile).
@@ -104,11 +104,11 @@ This builds the big catalog (100,000+ songs) on your own PC and puts it into you
 
 ### Step by step
 
-Open a terminal (PowerShell) **in the project folder** (the folder that contains `package.json`). In Windows Explorer: open the folder, click into the address bar, type `powershell` and press Enter.
+Open a terminal **in the project folder** (the folder that contains `package.json`). On Windows you can open the folder in Explorer, click the address bar, type `powershell` and press Enter.
 
 **Step 1: build the song catalog**
 
-```powershell
+```bash
 node tools/build-catalog.js
 ```
 
@@ -116,7 +116,7 @@ This creates `catalog/catalog.json`. It takes about 1–2 hours because it delib
 
 **Step 2: build the artist list (photos and fan counts)**
 
-```powershell
+```bash
 node tools/build-artists.js
 ```
 
@@ -124,22 +124,22 @@ This creates `catalog/artists.json` with artist photos and fan counts from Deeze
 
 **Step 3: build Sirtify with your catalog**
 
-```powershell
-node tools/build-desktop.js --setup
+```bash
+node tools/build-desktop.js --platform <win|linux|mac> --setup
 ```
 
-This builds the program with your catalog and the installer `dist/Sirtify-<version>.exe`. The first build downloads Electron, `@electron/packager` and `electron-builder` once (a few hundred MB). Don't add `--public` here: that option removes the catalog on purpose.
+Replace the value with your current operating system. This builds the program with your catalog and its native package in `dist/`. The first build downloads Electron, `@electron/packager` and `electron-builder` once (a few hundred MB). Don't add `--public` here: that option removes the catalog on purpose.
 
 **Step 4: install your build**
 
-Close Sirtify if it's running, then double-click `dist\Sirtify-<version>.exe`.
+Close Sirtify if it's running, then install the new `.exe`, `.AppImage`/`.deb` or `.dmg` from `dist/` as described in README.md.
 
-This installs your build like a normal update (to `%LOCALAPPDATA%\Programs\sirtify`, with desktop and Start menu shortcuts). **Your library (playlists, liked songs, history) is not touched**; it lives in a separate folder. Start Sirtify again: search, browse, mixes, radio and artist pages now use your catalog.
+This installs your build like a normal update. **Your library (playlists, liked songs, history) is not touched**; it lives in a separate platform-specific data folder. Start Sirtify again: search, browse, mixes, radio and artist pages now use your catalog.
 
 ```mermaid
 flowchart LR
     S1["1 · build-catalog.js<br>catalog.json<br>about 1–2 h"] --> S2["2 · build-artists.js<br>artists.json<br>a few minutes"]
-    S2 --> S3["3 · build-desktop.js --setup<br>dist/Sirtify-version.exe"]
+    S2 --> S3["3 · build-desktop.js --platform … --setup<br>native package in dist/"]
     S3 --> S4["4 · run the setup"]
     S4 --> S5["Start Sirtify:<br>search, browse, mixes,<br>radio, artist pages"]
 ```
@@ -191,7 +191,7 @@ Artists that appear in several lists are only fetched once.
 
 ### Alternative: add a catalog to an installed app without rebuilding
 
-The installed program is not packed, so you can also copy `catalog.json` and `artists.json` into `%LOCALAPPDATA%\Programs\sirtify\resources\app\catalog\` while Sirtify is closed. **Caution:** installing an update replaces the program folder, so you'd have to copy the files again after every update. Rebuilding (steps 3–4) is the cleaner way.
+The installed program is not packed, so advanced users can copy `catalog.json` and `artists.json` into the installed application's `resources/app/catalog/` folder while Sirtify is closed. **Caution:** installing an update replaces the program folder, so you'd have to copy the files again after every update. Rebuilding (steps 3–4) is the cleaner way.
 
 ---
 
@@ -205,7 +205,7 @@ If you have an AI coding assistant that can work on your PC and run commands, it
 4. When it's done, start Sirtify.
 
 ```text
-I have the source code of "Sirtify" (a private music player for Windows, built with Electron and Node.js)
+I have the source code of "Sirtify" (a private cross-platform music player built with Electron and Node.js)
 in this folder. Please build a song catalog for my personal use, exactly as described in CATALOG.md,
 and install a build of Sirtify that includes it.
 
@@ -224,9 +224,10 @@ and install a build of Sirtify that includes it.
    ({ v: 3, built, covers, genres, tracks: [[artist, title, album, durationSeconds, coverIndex, year,
    genreIndex, hit, german], ...] }) and must contain metadata only, no audio. Tell me how many songs
    and how many different artists it contains.
-7. Build Sirtify with "node tools/build-desktop.js --setup" (without --public, so the catalog is included).
-8. Ask me to close Sirtify, then tell me to run dist\Sirtify-<version>.exe.
-   My library lives in %LOCALAPPDATA%\SirtifyData\data and must not be touched, changed or deleted.
+7. Detect my operating system and build Sirtify with "node tools/build-desktop.js --platform <win|linux|mac> --setup"
+   (without --public, so the catalog is included).
+8. Ask me to close Sirtify, then tell me to install the package created in dist/ for my system.
+   The existing SirtifyData folder described in README.md must not be touched, changed or deleted.
 9. Tell me when I can start Sirtify again.
 
 Rules:

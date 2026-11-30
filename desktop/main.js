@@ -1,11 +1,12 @@
 'use strict';
-// Sirtify as a Windows program (Electron): its own window, no browser, no terminal.
+// Sirtify as a desktop program (Electron): its own window, no browser, no terminal.
 // The server (server.js) runs as an invisible background process for this window only and ends with it.
 // The interface is loaded from http://localhost:<port>, because YouTube only allows embedding from there.
 
 const { app, BrowserWindow, Menu, shell, screen, session } = require('electron');
 const { spawn } = require('child_process');
 const { migrateOldInstall, migrateDataDir } = require('./migrate');
+const platform = require('./platform');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -15,11 +16,14 @@ const net = require('net');
 // SIRTIFY_BASE / SIRTIFY_PORT: optional, for developers who want to run a second copy with separate data
 const PORT = parseInt(process.env.SIRTIFY_PORT, 10) || 8787;
 const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-// data folder %LOCALAPPDATA%\SirtifyData (moved over from the folder of older versions on first start, desktop/migrate.js)
-const BASE = process.env.SIRTIFY_BASE || migrateDataDir({ local: LOCAL, fs: { exists: fs.existsSync, rename: fs.renameSync, rm: (d) => fs.rmSync(d, { recursive: true, force: true }) } });
+const DEFAULT_BASE = platform.dataBase({ platform: process.platform, env: process.env, homedir: os.homedir(), appData: app.getPath('appData') });
+// Keep the old Windows data migration; Linux and macOS use their native application-data folders.
+const BASE = process.platform === 'win32' && !process.env.SIRTIFY_BASE
+  ? migrateDataDir({ local: LOCAL, fs: { exists: fs.existsSync, rename: fs.renameSync, rm: (d) => fs.rmSync(d, { recursive: true, force: true }) } })
+  : DEFAULT_BASE;
 const DATA = path.join(BASE, 'data');
 const SERVER_JS = path.join(app.getAppPath(), 'server.js');
-const ICON = path.join(app.getAppPath(), 'windows', 'sirtify.ico');
+const ICON = path.join(app.getAppPath(), platform.iconFile(process.platform));
 const WINDOW_FILE = path.join(DATA, 'window.json');
 
 // Separate folder for the window storage (volume and similar), kept apart from the music data
@@ -227,7 +231,8 @@ const splash = () => 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doc
 
 function showError(msg) {
   if (!win) return;
-  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<body style="font:15px Segoe UI,sans-serif;background:#111;color:#eee;padding:48px"><h2 style="margin-top:0">${L('Sirtify could not start', 'Sirtify konnte nicht starten')}</h2><p>${msg}</p><p style="color:#999">${L('Please reinstall Sirtify (Sirtify-&lt;version&gt;.exe).', 'Bitte Sirtify neu installieren (Sirtify-&lt;Version&gt;.exe).')}</p></body>`));
+  const installer = platform.reinstallHint(process.platform).replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<body style="font:15px system-ui,sans-serif;background:#111;color:#eee;padding:48px"><h2 style="margin-top:0">${L('Sirtify could not start', 'Sirtify konnte nicht starten')}</h2><p>${msg}</p><p style="color:#999">${L(`Please reinstall Sirtify (${installer}).`, `Bitte Sirtify neu installieren (${installer}).`)}</p></body>`));
 }
 
 // Clean up an older installation (program folder %LOCALAPPDATA%\Sirtify): point shortcuts to the new program

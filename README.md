@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your music. Just for you.</b><br>
-  A private music player for Windows. Bring your playlists from Spotify and YouTube, add your own music files, and play everything in one place – with synced lyrics, daily mixes, radio and your personal listening recap.<br>
+  A private music player for Windows, Linux and macOS. Bring your playlists from Spotify and YouTube, add your own music files, and play everything in one place – with synced lyrics, daily mixes, radio and your personal listening recap.<br>
   No account · no cloud · no ads · no tracking · free and open source
 </p>
 
@@ -44,7 +44,7 @@
 | **Library** | Playlists, Liked Songs, artists and albums in a sidebar you can sort, filter, resize and collapse. Drag and drop songs onto playlists, reorder by hand, right-click anything. |
 | **Import** | Spotify playlist, album and song links · YouTube videos and playlists · [Exportify](https://exportify.net) CSV (full Spotify playlists incl. Liked Songs) · Spotify data export (JSON) · M3U · plain "Artist - Title" lists. |
 | **Your own files** | MP3, M4A, FLAC, WAV, OGG, OPUS. Title, artist, album and cover are read from the file tags. Files can also be matched to imported songs, which then play from your file. |
-| **Playback** | Queue, shuffle, repeat playlist or song, sleep timer, video view, Windows media keys. **Gapless** transitions and **self-repair** when a video isn't available. |
+| **Playback** | Queue, shuffle, repeat playlist or song, sleep timer, video view and system media keys. **Gapless** transitions and **self-repair** when a video isn't available. |
 | **Lyrics** | Time-synced lyrics in full screen, on the song page and in the side panel. The current line lights up as it's sung; click a line to jump there. |
 | **Discovery** | Search with suggestions and a top result, Browse by style, decade and charts, artist pages with popular songs and albums, daily mixes based on what you play, radio from any song, artist, playlist or album, and autoplay when a playlist ends. *(Needs a [song catalog](#song-catalog-optional).)* |
 | **Your Recap** | Listening time, top artists and songs, favorite styles, when you listen – per week, month, year or all time – and a full listening history. |
@@ -64,14 +64,15 @@
 
 ## Installation
 
-**Requirements:** Windows 10 or 11 (64-bit). Nothing else.
+Download the package for your system from the [latest release](../../releases/latest):
 
-1. Download **`Sirtify-<version>.exe`** from the [latest release](../../releases/latest).
-2. Double-click it. Sirtify installs itself in a few seconds – no questions, no admin rights – and opens.
-3. Done. Sirtify is in the Start menu and on the desktop.
+| System | Package | Installation |
+|---|---|---|
+| Windows 10/11 x64 | `Sirtify-<version>-windows-x64.exe` | Run the installer. It installs per user and creates Start-menu and desktop shortcuts. |
+| Linux x64 | `Sirtify-<version>-linux-x64.AppImage` | Make it executable and run it, or install the `.deb` package on Debian, Ubuntu or Mint. |
+| macOS Apple Silicon | `Sirtify-<version>-macos-arm64.dmg` | Open the DMG and drag Sirtify into Applications. |
 
-- **Update:** run the newer `Sirtify-<version>.exe`. Your library stays.
-- **Uninstall:** Windows Settings → *Apps* → *Sirtify* → *Uninstall*. Your library stays; to remove it too, delete the folder `%LOCALAPPDATA%\SirtifyData`.
+Installing a newer package keeps the library. Uninstalling the program also leaves the separate data folder untouched.
 
 ### "Windows protected your PC"?
 
@@ -85,6 +86,10 @@ On a German Windows the same steps are called *Weitere Informationen* → *Trotz
 **Why does this happen?** SmartScreen warns about every program that has no paid digital signature and hasn't been downloaded by many people yet. It doesn't mean anything was found in the file. You only see it once, when you run the setup – Sirtify itself starts without a warning afterwards.
 
 **Want to check the file first?** The setup is built from exactly the code in this repository. Each release lists the file's SHA-256 checksum, and you can upload the file to [VirusTotal](https://www.virustotal.com) to scan it with dozens of virus scanners.
+
+### macOS says Sirtify cannot be opened
+
+The first macOS builds are not signed or notarized. After copying Sirtify to Applications, Control-click the app, choose **Open**, then confirm **Open**. macOS remembers the choice. Do not bypass this warning for a package whose checksum does not match `SHA256SUMS.txt` in the release.
 
 ### Getting started
 
@@ -156,15 +161,13 @@ Recommendations are calculated **on your PC** from the song catalog and your lis
 
 ### Where your data lives
 
-| What | Where |
+| System | Data folder |
 |---|---|
-| Library, playlists, settings | `%LOCALAPPDATA%\SirtifyData\data\db.json` |
-| Listening history | `...\data\history.jsonl` |
-| Daily backups (last 14) | `...\data\backups\` |
-| Uploaded music files | `...\data\media\` |
-| Window size and position | `...\data\window.json` |
-| Volume, last playback position | `%LOCALAPPDATA%\SirtifyData\desktop-profile\` |
-| The program itself | `%LOCALAPPDATA%\Programs\sirtify\` |
+| Windows | `%LOCALAPPDATA%\SirtifyData` |
+| Linux | `$XDG_CONFIG_HOME/SirtifyData`, normally `~/.config/SirtifyData` |
+| macOS | `~/Library/Application Support/SirtifyData` |
+
+Each data folder contains `data/db.json`, `data/history.jsonl`, `data/backups/`, `data/media/`, `data/window.json` and the separate `desktop-profile/` browser storage.
 
 ---
 
@@ -180,7 +183,7 @@ A song catalog is a big list of known songs – title, artist, album, year, leng
 <summary><b>Show the prompt</b></summary>
 
 ```text
-I have the source code of "Sirtify" (a private music player for Windows, built with Electron and Node.js)
+I have the source code of "Sirtify" (a private cross-platform music player built with Electron and Node.js)
 in this folder. Please build a song catalog for my personal use, exactly as described in CATALOG.md,
 and install a build of Sirtify that includes it.
 
@@ -199,9 +202,10 @@ and install a build of Sirtify that includes it.
    ({ v: 3, built, covers, genres, tracks: [[artist, title, album, durationSeconds, coverIndex, year,
    genreIndex, hit, german], ...] }) and must contain metadata only, no audio. Tell me how many songs
    and how many different artists it contains.
-7. Build Sirtify with "node tools/build-desktop.js --setup" (without --public, so the catalog is included).
-8. Ask me to close Sirtify, then tell me to run dist\Sirtify-<version>.exe.
-   My library lives in %LOCALAPPDATA%\SirtifyData\data and must not be touched, changed or deleted.
+7. Detect my operating system and build Sirtify with "node tools/build-desktop.js --platform <win|linux|mac> --setup"
+   (without --public, so the catalog is included).
+8. Ask me to close Sirtify, then tell me to install the package created in dist/ for my system.
+   The existing SirtifyData folder described in README.md must not be touched, changed or deleted.
 9. Tell me when I can start Sirtify again.
 
 Rules:
@@ -271,10 +275,15 @@ Prefer to do it yourself? The step-by-step guide is in **[CATALOG.md](CATALOG.md
 
 You only need [Node.js](https://nodejs.org) 18 or newer (the finished app doesn't).
 
+Run the command on the target operating system:
+
 ```bash
-node tools/build-desktop.js --public --setup    # dist/Sirtify-<version>.exe, the installer (without a song catalog)
-node tools/build-desktop.js --setup             # the same, including your own catalog from catalog/
+node tools/build-desktop.js --platform win --public --setup    # Windows x64
+node tools/build-desktop.js --platform linux --public --setup  # AppImage + DEB, Linux x64
+node tools/build-desktop.js --platform mac --public --setup    # DMG, macOS arm64
 ```
+
+Leave out `--public` to include a personal catalog from `catalog/`, or leave out `--setup` to create only the unpacked application directory. Cross-platform packaging is deliberately rejected: each package is built and checked on its native GitHub Actions runner.
 
 The first build downloads Electron, `@electron/packager` and `electron-builder` once into a folder outside the project. Code structure, API and options: **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
