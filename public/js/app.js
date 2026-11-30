@@ -216,7 +216,12 @@ function playFromList(ctx, id) {
 
 const actions = {
   // Navigation
-  back: () => history.back(),
+  back: () => {
+    // A directly opened route (common for a Home Screen app) has no useful
+    // browser history. In that case the back button still returns home.
+    if (history.length > 1) history.back();
+    else if (location.hash !== '#/') location.hash = '#/';
+  },
   forward: () => history.forward(),
   'open-settings': () => go('#/settings'),
   'go-library': () => go('#/library'),

@@ -908,6 +908,15 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
   }
   .db-left { padding: 0; gap: 4px; }
   .db-left .logo, #btn-fwd2 { display: none; }
+  #deskbar #btn-back2 {
+    width: 44px;
+    height: 44px;
+    position: relative;
+    z-index: 2;
+    touch-action: manipulation;
+  }
+  #deskbar .avatar-btn { width: 42px; height: 42px; touch-action: manipulation; }
+  .db-left, .db-center, .db-right { position: relative; min-width: 0; }
   .db-center { justify-content: stretch; gap: 6px; }
   .db-center .homebtn { width: 42px; height: 42px; }
   .db-center .tsw { min-width: 0; }
@@ -961,9 +970,8 @@ body.reduce-motion .vs-fill, body.reduce-motion .vs-thumb, body.reduce-motion .v
 }
 
 @media (max-width: 390px) {
-  #btn-back2, .db-right { display: none; }
-  #deskbar { grid-template-columns: minmax(0, 1fr); }
-  .db-left { display: none; }
+  .db-right, .db-center .homebtn { display: none; }
+  #deskbar { grid-template-columns: auto minmax(0, 1fr); }
   .hero { align-items: flex-start; flex-direction: column; }
   .hero .cov { width: 136px; height: 136px; }
 }
